@@ -12,6 +12,9 @@ tools/
   build_crops_halmstad.py  E2: Halmstad -> oturum bazlı bölünmüş 4 sınıflı kırpıntı seti
   preview_crops.py     kırpıntı setinden sınıf x boyut mozaiği
   eval_cls.py          E3+: boyut dilimli hedef recall'u, gökyüzü/doku yanlış alarmı, eşik tablosu, karışıklık matrisi
+  export_board.py      E6a: LiteRT INT8/FP32 + ONNX dönüşümü, kart için örnek paketi ve manifest
+                       (.venv-export'ta çalışır, kurulum: requirements-export.txt başlığı)
+board/                 UNO Q üzerinde çalışan ölçüm kiti (bkz. board/README.md)
 configs/
   e3_v0.yaml           ilk eğitim (yolo11n-cls, imgsz 96, küçük hedefe göre augmentasyon, cls_pw=0.5)
   env_check.py         ortam + GPU + 1 epoch sentetik YOLO-cls duman testi

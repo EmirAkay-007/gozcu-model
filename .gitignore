@@ -5,3 +5,7 @@ runs/
 *.pt
 *.onnx
 *.tflite
+.venv*/
+exports/
+models/
+results/

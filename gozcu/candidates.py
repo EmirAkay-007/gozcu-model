@@ -30,14 +30,36 @@ def response_map(gray: np.ndarray, kernels=(15, 31)) -> np.ndarray:
     return resp
 
 
+def _hist_median(values: np.ndarray, counts: np.ndarray) -> float:
+    """Değerleri artan sırada verilmiş bir histogramın medyanı; np.median ile birebir aynı sonuç
+    (çift sayıda elemanda ortadaki iki değerin ortalaması)."""
+    n = int(counts.sum())
+    cum = np.cumsum(counts)
+    lo = values[np.searchsorted(cum, (n + 1) // 2)]          # 1-tabanlı (n+1)//2. eleman
+    if n % 2:
+        return float(lo)
+    hi = values[np.searchsorted(cum, n // 2 + 1)]
+    return (float(lo) + float(hi)) / 2.0
+
+
+def robust_threshold(resp: np.ndarray, thr_min: float, thr_k: float) -> float:
+    """max(thr_min, medyan + k * 1.4826 * MAD). 8 bitlik yanıt haritasında 256 kutulu histogramla
+    hesaplanır: 1080p'de np.median'a göre ~20 kat hızlı, sonuç birebir aynı."""
+    counts = np.bincount(resp.ravel(), minlength=256)
+    vals = np.arange(256, dtype=np.float64)
+    med = _hist_median(vals, counts)
+    dist = np.abs(vals.astype(np.float32) - np.float32(med)).astype(np.float64)
+    order = np.argsort(dist, kind="stable")
+    mad = _hist_median(dist[order], counts[order])
+    return max(thr_min, med + thr_k * 1.4826 * mad)
+
+
 def find_candidates(gray: np.ndarray, kernels=(15, 31), thr_min: float = 12.0, thr_k: float = 6.0,
                     min_area: int = 2, max_size: int = 64, max_cands: int = 64) -> list[Candidate]:
     """max_size: bundan büyük bileşenler (ufuk çizgisi, ağaç sırası, direk) nokta hedef değildir, atılır.
     640 px genişlikte 64 px; 1080p için çözünürlükle orantılı ölçeklenmeli."""
     resp = response_map(gray, kernels)
-    med = float(np.median(resp))
-    mad = float(np.median(np.abs(resp.astype(np.float32) - med)))
-    thr = max(thr_min, med + thr_k * 1.4826 * mad)
+    thr = robust_threshold(resp, thr_min, thr_k)
     mask = (resp > thr).astype(np.uint8)
     n, lbl, st, cen = cv2.connectedComponentsWithStats(mask, connectivity=8)
     out = []

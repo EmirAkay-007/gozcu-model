@@ -1,0 +1,14 @@
+# Dönüştürme ortamı (.venv-export). Eğitim ortamından AYRI kurulur: litert-torch PyTorch'u 2.14.1'e sabitler.
+#   python3 -m venv .venv-export && echo 'unset PYTHONPATH' >> .venv-export/bin/activate
+#   source .venv-export/bin/activate && pip install -U pip
+#   pip install torch==2.14.1 torchvision --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements-export.txt
+ultralytics==8.4.220
+litert-torch==0.10.0
+ai-edge-litert==2.3.0
+ai-edge-quantizer>=0.10.0
+onnx
+onnxslim
+onnxruntime
+pandas
+matplotlib
