@@ -1,0 +1,6 @@
+# PyTorch ayrı kurulur (README, Adım 2). Sürümler 29 Kasım 2026'da sabitlendi.
+ultralytics==8.4.220
+mcos-decoder==0.1.0
+scipy
+pandas
+openpyxl
