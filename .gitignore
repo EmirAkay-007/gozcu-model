@@ -1,6 +1,8 @@
 .venv/
 __pycache__/
-data/
+# veri git dışı; yalnızca küçük, elle karar içeren listeler (manifests) izlenir
+data/*
+!data/manifests/
 runs/
 *.pt
 *.onnx

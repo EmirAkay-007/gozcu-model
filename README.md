@@ -17,13 +17,15 @@ tools/
   preview_crops.py     kırpıntı setinden sınıf x boyut mozaiği
   eval_cls.py          E3+: boyut dilimli hedef recall'u, gökyüzü/doku yanlış alarmı, eşik tablosu, karışıklık matrisi
   make_folds.py        E4-1: train'i oturum bazında k parçaya böler; her parça için out-of-fold veri seti (sembolik bağ)
+  apply_exclude.py     E4-1: hariç tutma listesini uygular, ör. halmstad_v0 - exclude_v1 = halmstad_v1 (sembolik bağ)
   export_board.py      E6a: LiteRT INT8/FP32 + ONNX dönüşümü, kart için örnek paketi ve manifest
                        (.venv-export'ta çalışır, kurulum: requirements-export.txt başlığı)
 board/                 UNO Q üzerinde çalışan ölçüm kiti (bkz. board/README.md)
 configs/
   e3_v0.yaml           ilk eğitim (yolo11n-cls, imgsz 96, küçük hedefe göre augmentasyon, cls_pw=0.5)
   e4_fold.yaml         E4-1 out-of-fold modelleri: v0 tarifi, veri ve ad komut satırından
-data/                  (git dışı) raw/ = ham veri, manifests/ = video listeleri, crops/ = kırpıntılar
+data/                  raw/ = ham veri, crops/ = kırpıntılar (ikisi de git dışı)
+  manifests/           git'te: halmstad_v.csv (video listesi), exclude_v1.csv (çıkarılan kırpıntılar ve nedeni)
 ```
 
 ## Veri kaynakları ve lisanslar
