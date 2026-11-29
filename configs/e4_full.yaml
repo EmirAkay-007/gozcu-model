@@ -1,0 +1,38 @@
+# E4-1 tam eğitim: v0 tarifi + erken durdurma kapalı. Veri ve ad komut satırından:
+#   yolo cfg=configs/e4_full.yaml data=data/crops/halmstad_v0 name=e4_v0_full
+#   yolo cfg=configs/e4_full.yaml data=data/crops/halmstad_v1 name=e4_v1_full
+# Neden: val top1 komşu epoch'lar arasında 0.29'a kadar oynuyor (sınıf sınırları az oturumdan geliyor,
+# öğrenme hızı başta yüksek). patience=15 bu gürültüye tepki verip v0'ı 28., v1'i 19. epoch'ta durdurdu;
+# seçilen ağırlıklar 13. ve 4. epoch'tandı. Karşılaştırma last.pt ile yapılır: kosinüs takviminin sonu.
+# Burada yazılmayan her ayar Ultralytics varsayılanıdır (ultralytics==8.4.220).
+task: classify
+mode: train
+model: yolo11n-cls.pt            # ImageNet ön eğitimli; gri kırpıntı 3 kanala kopyalanır (cv2 okuma)
+data:                            # komut satırından: data/crops/halmstad_v0 ya da _v1
+imgsz: 96                        # kart ölçümü gelene kadar orta değer; kırpıntılar 128'den küçültülür
+epochs: 60
+patience: 0                      # erken durdurma kapalı: 60 epoch'un hepsi
+batch: 256                       # imgsz 96'da nano model ~2 GB VRAM; 8 GB'a rahat sığar
+workers: 8
+device: 0
+amp: true
+cos_lr: true
+seed: 0
+deterministic: true
+name:                            # komut satırından: e4_v0_full ya da e4_v1_full
+exist_ok: false
+plots: true
+
+# --- Küçük hedefe göre değiştirilen augmentasyonlar ---
+erasing: 0.0          # varsayılan 0.4: rastgele dikdörtgen silme 5 px'lik kuşu tamamen silebilir -> etiket gürültüsü
+auto_augment:         # boş = kapalı. RandAugment'in kaydırma/döndürme/posterize işlemleri birkaç piksellik
+                      # hedefi bozabiliyor; v0'da kontrollü başlıyoruz, E5 hata analizine göre geri açılabilir
+scale: 0.5            # RandomResizedCrop alan aralığı (0.5, 1.0): kare kenarı >= ~%71, merkez hep içeride kalır
+fliplr: 0.5           # yatay ayna: gökyüzünde sağ/sol simetrik
+flipud: 0.0           # dikey ayna yok: gökyüzü ışık yönü (üst açık) bilgisini bozmasın
+hsv_h: 0.0            # gri görüntüde ton/doygunluk anlamsız
+hsv_s: 0.0
+hsv_v: 0.4            # parlaklık (pozlama) değişimi: farklı güneş/bulut koşulları
+
+# --- Sınıf dengesizliği ---
+cls_pw: 0.5           # kayıp ağırlığı ~ 1/sqrt(sınıf sayısı): az olan kuş daha ağır, çok olan arka_plan daha hafif

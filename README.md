@@ -24,6 +24,7 @@ board/                 UNO Q üzerinde çalışan ölçüm kiti (bkz. board/READ
 configs/
   e3_v0.yaml           ilk eğitim (yolo11n-cls, imgsz 96, küçük hedefe göre augmentasyon, cls_pw=0.5)
   e4_fold.yaml         E4-1 out-of-fold modelleri: v0 tarifi, veri ve ad komut satırından
+  e4_full.yaml         E4-1: v0 tarifi + erken durdurma kapalı (60 epoch), veri ve ad komut satırından
 data/                  raw/ = ham veri, crops/ = kırpıntılar (ikisi de git dışı)
   manifests/           git'te: halmstad_v.csv (video listesi), exclude_v1.csv (çıkarılan kırpıntılar ve nedeni)
 ```
