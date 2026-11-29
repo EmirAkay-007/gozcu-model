@@ -9,18 +9,20 @@ gozcu/                 eğitimde VE kartta ortak kullanılan kod (tek kod yolu =
   crop.py              aday etrafından kırpıntı: pencere = clamp(4 x nesne, 32, 256) px -> 128x128 gri
   candidates.py        referans aday üretici v0 (top-hat / black-hat, tek kare)
 tools/
+  env_check.py         ortam + GPU + 1 epoch sentetik YOLO-cls duman testi
+  halmstad_labels.py   Halmstad .mat (MATLAB groundTruth) etiket okuyucu, MATLAB gerektirmez
+  check_halmstad.py    görünür-bant videolarını doğrular, data/manifests/halmstad_v.csv yazar
+  overlay_check.py     etiket kutularını kareler üzerine çizip göz kontrolü mozaiği üretir
   build_crops_halmstad.py  E2: Halmstad -> oturum bazlı bölünmüş 4 sınıflı kırpıntı seti
   preview_crops.py     kırpıntı setinden sınıf x boyut mozaiği
   eval_cls.py          E3+: boyut dilimli hedef recall'u, gökyüzü/doku yanlış alarmı, eşik tablosu, karışıklık matrisi
+  make_folds.py        E4-1: train'i oturum bazında k parçaya böler; her parça için out-of-fold veri seti (sembolik bağ)
   export_board.py      E6a: LiteRT INT8/FP32 + ONNX dönüşümü, kart için örnek paketi ve manifest
                        (.venv-export'ta çalışır, kurulum: requirements-export.txt başlığı)
 board/                 UNO Q üzerinde çalışan ölçüm kiti (bkz. board/README.md)
 configs/
   e3_v0.yaml           ilk eğitim (yolo11n-cls, imgsz 96, küçük hedefe göre augmentasyon, cls_pw=0.5)
-  env_check.py         ortam + GPU + 1 epoch sentetik YOLO-cls duman testi
-  halmstad_labels.py   Halmstad .mat (MATLAB groundTruth) etiket okuyucu, MATLAB gerektirmez
-  check_halmstad.py    görünür-bant videolarını doğrular, data/manifests/halmstad_v.csv yazar
-  overlay_check.py     etiket kutularını kareler üzerine çizip göz kontrolü mozaiği üretir
+  e4_fold.yaml         E4-1 out-of-fold modelleri: v0 tarifi, veri ve ad komut satırından
 data/                  (git dışı) raw/ = ham veri, manifests/ = video listeleri, crops/ = kırpıntılar
 ```
 
