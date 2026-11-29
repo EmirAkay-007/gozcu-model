@@ -11,6 +11,9 @@ gozcu/                 eğitimde VE kartta ortak kullanılan kod (tek kod yolu =
 tools/
   build_crops_halmstad.py  E2: Halmstad -> oturum bazlı bölünmüş 4 sınıflı kırpıntı seti
   preview_crops.py     kırpıntı setinden sınıf x boyut mozaiği
+  eval_cls.py          E3+: boyut dilimli hedef recall'u, gökyüzü/doku yanlış alarmı, eşik tablosu, karışıklık matrisi
+configs/
+  e3_v0.yaml           ilk eğitim (yolo11n-cls, imgsz 96, küçük hedefe göre augmentasyon, cls_pw=0.5)
   env_check.py         ortam + GPU + 1 epoch sentetik YOLO-cls duman testi
   halmstad_labels.py   Halmstad .mat (MATLAB groundTruth) etiket okuyucu, MATLAB gerektirmez
   check_halmstad.py    görünür-bant videolarını doğrular, data/manifests/halmstad_v.csv yazar

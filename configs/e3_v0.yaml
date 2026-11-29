@@ -1,0 +1,34 @@
+# E3 v0: ilk gerçek eğitim. Kullanım:  yolo cfg=configs/e3_v0.yaml
+# Burada yazılmayan her ayar Ultralytics varsayılanıdır (ultralytics==8.4.220).
+task: classify
+mode: train
+model: yolo11n-cls.pt            # ImageNet ön eğitimli; gri kırpıntı 3 kanala kopyalanır (cv2 okuma)
+data: data/crops/halmstad_v0     # E2 çıktısı: train/val/test x {arka_plan, dron, hava_araci, kus}
+imgsz: 96                        # kart ölçümü gelene kadar orta değer; kırpıntılar 128'den küçültülür
+epochs: 60
+patience: 15                     # val top1 15 epoch iyileşmezse dur
+batch: 256                       # imgsz 96'da nano model ~2 GB VRAM; 8 GB'a rahat sığar
+workers: 8
+device: 0
+amp: true
+cos_lr: true
+seed: 0
+deterministic: true
+project: runs/cls
+name: e3_v0_y11n_96
+exist_ok: false
+plots: true
+
+# --- Küçük hedefe göre değiştirilen augmentasyonlar ---
+erasing: 0.0          # varsayılan 0.4: rastgele dikdörtgen silme 5 px'lik kuşu tamamen silebilir -> etiket gürültüsü
+auto_augment:         # boş = kapalı. RandAugment'in kaydırma/döndürme/posterize işlemleri birkaç piksellik
+                      # hedefi bozabiliyor; v0'da kontrollü başlıyoruz, E5 hata analizine göre geri açılabilir
+scale: 0.5            # RandomResizedCrop alan aralığı (0.5, 1.0): kare kenarı >= ~%71, merkez hep içeride kalır
+fliplr: 0.5           # yatay ayna: gökyüzünde sağ/sol simetrik
+flipud: 0.0           # dikey ayna yok: gökyüzü ışık yönü (üst açık) bilgisini bozmasın
+hsv_h: 0.0            # gri görüntüde ton/doygunluk anlamsız
+hsv_s: 0.0
+hsv_v: 0.4            # parlaklık (pozlama) değişimi: farklı güneş/bulut koşulları
+
+# --- Sınıf dengesizliği ---
+cls_pw: 0.5           # kayıp ağırlığı ~ 1/sqrt(sınıf sayısı): az olan kuş daha ağır, çok olan arka_plan daha hafif
