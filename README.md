@@ -10,6 +10,8 @@ gozcu/                 eğitimde VE kartta ortak kullanılan kod (tek kod yolu =
   candidates.py        referans aday üretici v0 (top-hat / black-hat, tek kare; isteğe bağlı gökyüzü maskesi)
   sky.py               E5: gökyüzü maskesi, adayları ufkun üstüyle sınırlar (gri kare, ~1.6 ms @1280x720)
   track.py             E5: takip (Kalman, 2/3 onay, 3 kayıpta silme) ve sözleşmedeki Tk_* alanları, τ dahil
+  classify.py          kırpıntı ön işleme (eğitimle birebir) ve LiteRT sınıflandırıcı (kartta)
+  pipeline.py          tek kare algı hattı: maske -> adaylar -> sınıflandırıcı -> takip
 tools/
   env_check.py         ortam + GPU + 1 epoch sentetik YOLO-cls duman testi
   halmstad_labels.py   Halmstad .mat (MATLAB groundTruth) etiket okuyucu, MATLAB gerektirmez
@@ -24,7 +26,7 @@ tools/
   run_video.py         E5: bir videoda aday + sınıflandırıcı (+ --track ile takip), kare kare; CSV, özet, işaretli kareler
   export_board.py      E6a: LiteRT INT8/FP32 + ONNX dönüşümü, kart için örnek paketi ve manifest
                        (.venv-export'ta çalışır, kurulum: requirements-export.txt başlığı)
-board/                 UNO Q üzerinde çalışan ölçüm kiti (bkz. board/README.md)
+board/                 UNO Q üzerinde çalışan algı uygulaması (perception.py) ve ölçüm kiti (bkz. board/README.md)
 configs/
   e3_v0.yaml           ilk eğitim (yolo11n-cls, imgsz 96, küçük hedefe göre augmentasyon, cls_pw=0.5)
   e4_fold.yaml         E4-1 out-of-fold modelleri: v0 tarifi, veri ve ad komut satırından

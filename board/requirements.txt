@@ -1,5 +1,6 @@
-# UNO Q (Debian 13, Python 3.13, arm64) üzerindeki benchmark ortamı. PyTorch/Ultralytics GEREKMEZ.
+# UNO Q (Debian 13, Python 3.13, arm64) üzerindeki ölçüm ve algı ortamı. PyTorch/Ultralytics GEREKMEZ.
 numpy
 opencv-python-headless
 ai-edge-litert==2.3.0     # laptoptaki dönüştürücüyle aynı sürüm
 onnxruntime
+pillow                    # kırpıntı 128 -> 96 küçültme, eğitimdeki Ultralytics ön işlemesiyle birebir
