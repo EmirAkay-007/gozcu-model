@@ -55,12 +55,23 @@ def robust_threshold(resp: np.ndarray, thr_min: float, thr_k: float) -> float:
 
 
 def find_candidates(gray: np.ndarray, kernels=(15, 31), thr_min: float = 12.0, thr_k: float = 6.0,
-                    min_area: int = 2, max_size: int = 64, max_cands: int = 64) -> list[Candidate]:
+                    min_area: int = 2, max_size: int = 64, max_cands: int = 64,
+                    sky: np.ndarray | None = None) -> list[Candidate]:
     """max_size: bundan büyük bileşenler (ufuk çizgisi, ağaç sırası, direk) nokta hedef değildir, atılır.
-    640 px genişlikte 64 px; 1080p için çözünürlükle orantılı ölçeklenmeli."""
+    640 px genişlikte 64 px; 1080p için çözünürlükle orantılı ölçeklenmeli.
+
+    sky: gozcu.sky.sky_mask çıktısı (True = gökyüzü) ya da None. Verilirse adaylar yalnız gökyüzünden
+    seçilir ve eşik yalnız gökyüzü piksellerinin istatistiğinden hesaplanır; yerdeki dokunun yüksek
+    yanıtı eşiği yukarı itip gökteki küçük hedefleri bastırmasın diye. None: eski davranış, birebir."""
     resp = response_map(gray, kernels)
-    thr = robust_threshold(resp, thr_min, thr_k)
-    mask = (resp > thr).astype(np.uint8)
+    if sky is None:
+        thr = robust_threshold(resp, thr_min, thr_k)
+        mask = (resp > thr).astype(np.uint8)
+    else:
+        if not sky.any():
+            return []
+        thr = robust_threshold(resp[sky], thr_min, thr_k)
+        mask = ((resp > thr) & sky).astype(np.uint8)
     n, lbl, st, cen = cv2.connectedComponentsWithStats(mask, connectivity=8)
     out = []
     for i in range(1, n):
