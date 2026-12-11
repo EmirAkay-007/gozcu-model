@@ -9,6 +9,7 @@ gozcu/                 eğitimde VE kartta ortak kullanılan kod (tek kod yolu =
   crop.py              aday etrafından kırpıntı: pencere = clamp(4 x nesne, 32, 256) px -> 128x128 gri
   candidates.py        referans aday üretici v0 (top-hat / black-hat, tek kare; isteğe bağlı gökyüzü maskesi)
   sky.py               E5: gökyüzü maskesi, adayları ufkun üstüyle sınırlar (gri kare, ~1.6 ms @1280x720)
+  track.py             E5: takip (Kalman, 2/3 onay, 3 kayıpta silme) ve sözleşmedeki Tk_* alanları, τ dahil
 tools/
   env_check.py         ortam + GPU + 1 epoch sentetik YOLO-cls duman testi
   halmstad_labels.py   Halmstad .mat (MATLAB groundTruth) etiket okuyucu, MATLAB gerektirmez
@@ -20,7 +21,7 @@ tools/
   make_folds.py        E4-1: train'i oturum bazında k parçaya böler; her parça için out-of-fold veri seti (sembolik bağ)
   apply_exclude.py     E4-1: hariç tutma listesini uygular, ör. halmstad_v0 - exclude_v1 = halmstad_v1 (sembolik bağ)
   eval_sky.py          E5: gökyüzü maskesi Halmstad'daki etiketli hedeflerin kaçını içeride bırakıyor
-  run_video.py         E5: bir videoda aday + sınıflandırıcı, kare kare; CSV, özet ve işaretli kareler
+  run_video.py         E5: bir videoda aday + sınıflandırıcı (+ --track ile takip), kare kare; CSV, özet, işaretli kareler
   export_board.py      E6a: LiteRT INT8/FP32 + ONNX dönüşümü, kart için örnek paketi ve manifest
                        (.venv-export'ta çalışır, kurulum: requirements-export.txt başlığı)
 board/                 UNO Q üzerinde çalışan ölçüm kiti (bkz. board/README.md)

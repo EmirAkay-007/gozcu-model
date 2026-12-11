@@ -18,6 +18,7 @@ class Candidate:
     cy: float
     size: float    # bileşenin max(w, h) değeri, piksel
     score: float   # bileşendeki en yüksek morfolojik yanıt (0-255)
+    area: int = 0  # bileşenin piksel sayısı; takipte τ için daha pürüzsüz boy ölçüsü (sqrt(area))
 
 
 def response_map(gray: np.ndarray, kernels=(15, 31)) -> np.ndarray:
@@ -79,6 +80,6 @@ def find_candidates(gray: np.ndarray, kernels=(15, 31), thr_min: float = 12.0, t
         if area < min_area or max(w, h) > max_size:
             continue
         sub = resp[y:y + h, x:x + w][lbl[y:y + h, x:x + w] == i]
-        out.append(Candidate(float(cen[i, 0]), float(cen[i, 1]), float(max(w, h)), float(sub.max())))
+        out.append(Candidate(float(cen[i, 0]), float(cen[i, 1]), float(max(w, h)), float(sub.max()), int(area)))
     out.sort(key=lambda c: -c.score)
     return out[:max_cands]
