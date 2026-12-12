@@ -21,11 +21,16 @@ Yöntem
   - τ: hedefin görüntüde büyüme hızından. Son 1.5 s'deki ölçek s = sqrt(leke alanı) (tam sayı max(w, h)'den
     daha pürüzsüz); k = d ln(s)/dt, Theil-Sen eğimiyle (tüm nokta çiftlerinin eğimlerinin medyanı; lekelerin
     birleşmesinden doğan sıçramalara dayanıklı). τ = 1/k, ancak pencerenin son üçte birindeki ölçek ilk
-    üçte birdekinden en az %20 büyükse (aksi halde gürültü).
+    üçte birdekinden en az %10 büyükse (aksi halde gürültü).
       -1 = yaklaşmıyor, -2 = bilinmiyor (iz 1.5 s'den genç, ölçüm az ya da hedef < 10 px; tek kameralı τ bu
       boyutta güvenilir değil). -2 sözleşme v2 önerisidir (11 Aralık kararı).
     Neden bu kadar sıkı: telefon kliplerinde ilk sürüm (tam sayı boy, düz doğru, 1 s, 6 px) yaklaşan hiçbir
     hedef yokken karelerin %25-84'ünde τ < 15 s üretti; 7 <-> 8 px'lik tek piksel oynaması %14 "büyüme"ydi.
+    Büyüme şartı 12 Aralık'ta %20'den %10'a indi: üçte birlerin ortaları ~1 s arayla olduğundan sabit hızla
+    yaklaşan hedef o sürede ~1/τ büyür; %20 şartı τ'yu ancak gerçek τ ~5 s'ye inince raporluyordu (MCU'nun
+    τ <= 10 s'de öneri kuralı fiilen ~5 s'ydi). %10 ile ~10,7 s'de başlar. Halmstad + telefon klipleri
+    taramasında (tools/find_demo_clips.py, 291 video) öneri üreten klip 123 -> 148; telefon kliplerindeki
+    çatı/bina kaynaklı yanlış öneriler iki eşikte de vardı (sebep gökyüzü maskesi, eşik değil).
   - Tk_RATE: görüş hattının açısal hızı (|az_hızı, el_hızı|), derece/s. v1'de uçağın kendi dönüşü
     ÇIKARILMAZ (HITL masasında kamera sabit); v2'de otopilotun ATTITUDE verisiyle çıkarılacak.
 
@@ -101,7 +106,7 @@ class Tracker:
     def __init__(self, cam: Camera, confirm_m: int = 2, confirm_n: int = 3, max_miss: int = 3,
                  meas_px: float = 2.0, accel_dps2: float = 20.0, init_vel_dps: float = 5.0,
                  gate_chi2: float = 9.21, tau_window_s: float = 1.5, tau_min_px: float = 10.0,
-                 tau_min_pts: int = 6, min_growth: float = 1.2, birth_p: float = 0.9, keep_p: float = 0.5,
+                 tau_min_pts: int = 6, min_growth: float = 1.10, birth_p: float = 0.9, keep_p: float = 0.5,
                  size_ratio: float = 2.0):
         self.cam = cam
         self.m, self.n, self.max_miss = confirm_m, confirm_n, max_miss
