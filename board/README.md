@@ -32,20 +32,33 @@ python board/perception.py --source klip.mp4 --model models/v1/gozcu_v1_cls96_fp
 ```
 
 Görüntü kaynağı `--source` ile seçilir: video dosyası (`--realtime` ile kamera hızında oynatılır),
-`/dev/video0` (USB kamera) ya da laptop kamerasının Wi-Fi yayını. Laptopta kamerayı yeniden
-sıkıştırmadan (MJPEG olduğu gibi) yayınlamak için:
+`/dev/video0` (USB kamera) ya da laptop kamerasının Wi-Fi yayını. Laptopta kamerayı 10 fps MJPEG
+olarak yayınlamak için:
 
 ```bash
+v4l2-ctl -d /dev/video0 -c exposure_dynamic_framerate=0 -c power_line_frequency=1
 while true; do
-  ffmpeg -f v4l2 -input_format mjpeg -video_size 1280x720 -framerate 30 -i /dev/video0 \
-         -c:v copy -f mpjpeg -listen 1 http://0.0.0.0:8090/cam.mjpg
+  ffmpeg -hide_banner -loglevel warning -f v4l2 -input_format mjpeg -video_size 1280x720 -framerate 30 -i /dev/video0 \
+         -vf "select='isnan(prev_selected_t)+gte(t-prev_selected_t\,0.099)'" -fps_mode vfr \
+         -c:v mjpeg -q:v 3 -f mpjpeg -listen 1 http://0.0.0.0:8090/cam.mjpg
   sleep 0.5
 done
 ```
 
-ve kartta `--source http://<laptop-ip>:8090/cam.mjpg`. Döngü gerekli: `-listen 1` tek istemciye hizmet
-eder ve bağlantı kopunca ffmpeg kapanır. Canlı kaynakta uygulama yalnız en yeni kareyi işler;
-yetişemediği kareleri atar, gecikme kuyrukta birikmez.
+ve kartta `--source http://<laptop-ip>:8090/cam.mjpg`. Neden böyle:
+
+- **10 fps:** kart saniyede 10 kare çözer, 30 değil; laptop kameraları 720p MJPEG'i genelde yalnız
+  30 fps verir (Dell G15'te doğrulandı), o yüzden kareler laptopta seçilir. `-c:v copy` ile `-r 10`
+  kare atmaz (30 fps çıkar), bu yüzden yeniden kodlanır; laptop için hafif bir yük.
+- **`select` + `-fps_mode vfr`, `-r 10` değil:** ffmpeg kamerayı açıp istemciyi beklerken zaman damgaları
+  akar; `-r 10` bağlanma anında bu boşluğu kopya karelerle doldurur (30 s beklemede ~300 kopya kare).
+  `select` en az 0,099 s arayla kare seçer, `vfr` boşluğu doldurmaz.
+- **Döngü:** `-listen 1` tek istemciye hizmet eder ve bağlantı kopunca ffmpeg kapanır.
+- Ölçülen (Dell G15, kapalı alan): 10 kare/s, ~0,8 Mbit/s. İlk bağlanmada `EOI missing, emulating`
+  uyarısı ve bağlantı kapanınca `Broken pipe` satırları normaldir.
+
+Canlı kaynakta uygulama yalnız en yeni kareyi işler; yetişemediği kareleri atar, gecikme kuyrukta
+birikmez.
 
 Varsayılan ayar kart hız raporundaki (12 Aralık) seçilen ayardır: en çok 8 aday (`--max-cands`),
 aday üretimi yarım çözünürlükte (`--cand-scale 2`), 3 iş parçacığı (`--threads`). Eski davranış için
