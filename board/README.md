@@ -87,11 +87,18 @@ Router ya da sketch yoksa algı durmaz; bağlantı 0,5 s aralıklarla yeniden de
 ```bash
 python board/bridge_out.py --check            # sketch gozcu_trk'yi kaydetmiş mi? sonra 3 s heartbeat
 python board/bridge_out.py --fake-threat 12   # kamerasız: yaklaşan bir dron, τ 10 -> 0 s, sonra iz yok
+python board/bridge_out.py --fake-threat 12 --from above   # yukarıdan: MCU alçalmayı seçer
 python board/perception.py --source http://<laptop-ip>:8090/cam.mjpg \
        --model models/v1/gozcu_v1_cls96_fp32_b8.tflite --out bridge --out canli.jsonl
 ```
 
 `--check` beklenen çıktı: `gozcu_trk: the sketch answered` ve `heartbeats: ~60 sent, 0 failed`.
+
+`--fake-threat` dronu varsayılan olarak sağdan getirir (AZ +10°, EL +2°: MCU sola döner);
+`--from above` ile yukarıdan (AZ 0°, EL +10°: MCU alçalır, uçak eve göre 70 m'nin altındaysa bunu
+asgari irtifa yüzünden reddeder). Her koşu saate bağlı yeni bir iz kimliği (1000–9999) kullanır ve
+ilk satırda yazar: MCU karara bağladığı bir kimliğe bir daha öneri yapmaz, aynı kimlikle ikinci koşu
+öneri görmezdi.
 
 ### Gecikme ölçümü: `--latency-roi`
 

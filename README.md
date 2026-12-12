@@ -1,7 +1,8 @@
 # gozcu-model
 
 Gözcü (Arduino UNO Q algıla-ve-kaçın) için kırpıntı sınıflandırıcısının eğitim deposu.
-Mimari: aday üretimi (OpenCV) → kırpıntı → INT8 YOLO11n-cls → Kalman/τ → MCU'ya öneri.
+Mimari: gökyüzü maskesi → aday üretimi (OpenCV) → kırpıntı → YOLO11n-cls (LiteRT FP32, batch 8;
+INT8 dron recall'unu düşürdüğü için elendi) → Kalman/τ → MCU'ya öneri.
 
 ## Dizin yapısı
 ```

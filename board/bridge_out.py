@@ -19,6 +19,7 @@ speaks to the router's socket directly, as the UNO Q user manual's custom client
 Check the link on the board (the sketch must be running):
   python board/bridge_out.py --check            # is gozcu_trk registered? heartbeats for 3 s
   python board/bridge_out.py --fake-threat 12   # a drone closing in, τ 10 -> 0, then gone
+  python board/bridge_out.py --fake-threat 12 --from above   # from above: a descent to refuse low
 """
 from __future__ import annotations
 import argparse, itertools, socket, sys, threading, time
@@ -166,15 +167,32 @@ def _check(link: RouterLink) -> int:
     return 0 if link.failed == 0 else 1
 
 
-def _fake_threat(link: RouterLink, seconds: float) -> int:
-    """A drone closing in from the right: τ 10 s -> 0 over 10 s, then nothing; 10 Hz."""
+# Where the fake drone comes from, as (Tk_AZ, Tk_EL) in degrees, and what the MCU should choose:
+FAKE_FROM = {
+    "right": (10.0, 2.0),  # turn left
+    "above": (0.0, 10.0),  # descend: refused below 70 m above home (30 m minimum after -40 m)
+}
+
+
+def fake_track_id(now: float | None = None) -> int:
+    """A new track id for every run, 1000-9999 from the clock: the MCU proposes only once for
+    a track id it has decided on, so two runs with the same id would leave the second without
+    a proposal. Perception's own ids start at 1."""
+    return 1000 + int(time.time() if now is None else now) % 9000
+
+
+def _fake_threat(link: RouterLink, seconds: float, side: str = "right") -> int:
+    """A drone closing in from `side`: τ 10 s -> 0 over 10 s, then nothing; 10 Hz."""
+    az, el = FAKE_FROM[side]
+    tid = fake_track_id()
+    print(f"fake drone ({side}): track id {tid}, AZ {az:+.0f}°, EL {el:+.0f}°", flush=True)
     out = BridgeOut(link)
     t0, frame = time.monotonic(), 0
     while (t := time.monotonic() - t0) < seconds:
         tracks = []
         if t < 10.0:
             tau = 10.0 - t
-            tracks = [{"Tk_ID": 1, "Tk_CLS": 2, "Tk_AZ": 10.0, "Tk_EL": 2.0, "Tk_PX": 20.0 + 3 * t,
+            tracks = [{"Tk_ID": tid, "Tk_CLS": 2, "Tk_AZ": az, "Tk_EL": el, "Tk_PX": 20.0 + 3 * t,
                        "Tk_TAU": tau if t >= 1.0 else -2.0}]
         out({"frame": frame, "tracks": tracks})
         print(f"t {t:4.1f} s: " + (f"τ {tracks[0]['Tk_TAU']:5.1f}" if tracks else "no track"), flush=True)
@@ -191,9 +209,11 @@ def main() -> int:
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--check", action="store_true", help="is the sketch there? then 3 s of heartbeats")
     g.add_argument("--fake-threat", type=float, metavar="S", help="send a closing drone for S seconds")
+    ap.add_argument("--from", dest="side", choices=sorted(FAKE_FROM), default="right",
+                    help="where the fake drone comes from: right (turn left) or above (descend)")
     a = ap.parse_args()
     link = RouterLink(a.socket)
-    return _check(link) if a.check else _fake_threat(link, a.fake_threat)
+    return _check(link) if a.check else _fake_threat(link, a.fake_threat, a.side)
 
 
 if __name__ == "__main__":
