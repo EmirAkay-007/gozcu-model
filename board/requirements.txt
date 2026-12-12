@@ -3,4 +3,5 @@ numpy
 opencv-python-headless
 ai-edge-litert==2.3.0     # laptoptaki dönüştürücüyle aynı sürüm
 onnxruntime
+msgpack                   # --out bridge: MCU'ya arduino-router üzerinden (board/bridge_out.py)
 pillow                    # kırpıntı 128 -> 96 küçültme, eğitimdeki Ultralytics ön işlemesiyle birebir

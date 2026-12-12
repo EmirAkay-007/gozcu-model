@@ -67,6 +67,28 @@ kare gelmezse uygulama kapanmaz, 0,5 s aralıklarla yeniden bağlanır ve izleri
 bu sürede JSON çıkmaz (MCU'nun "algı verisi bayat" watchdog'u devreye girer). Ctrl+C ile
 durdurulunca da özet yazılır.
 
-Çıkış `--out` ile: `-` (standart çıktı), `udp://ip:port` ya da `dosya.jsonl`. Her kare bir JSON satırı;
-alan adları mesaj sözleşmesindeki gibidir (`G_FPS`, `G_LAT_MS`, `G_TEMP`, `G_NTRK`, izler için `Tk_*`).
-MCU'ya Bridge çıkışı, MCU tarafındaki biçim netleşince eklenecek.
+Çıkış `--out` ile: `-` (standart çıktı), `udp://ip:port`, `dosya.jsonl` ya da `bridge`. Her kare bir JSON
+satırı; alan adları mesaj sözleşmesindeki gibidir (`G_FPS`, `G_LAT_MS`, `G_TEMP`, `G_NTRK`, izler için `Tk_*`).
+
+### MCU'ya: `--out bridge`
+
+UNO Q'nun Bridge'i üzerinden (`arduino-router`, `/var/run/arduino-router.sock`, MessagePack-RPC),
+App Lab'in Python ortamı gerekmeden (`board/bridge_out.py`, `msgpack` paketi). İki bildirim gider,
+ikisi de tam sayılarla; MCU tarafı gozcu-gcs'teki `mcu/gozcu_link.h`:
+
+| Ad | Ne zaman | İçerik |
+|---|---|---|
+| `gozcu_hb` | 20 Hz, ayrı iş parçacığından | sayaç: "MPU yaşıyor" (MCU'da 150 ms watchdog) |
+| `gozcu_trk` | her işlenen karede | kare, iz sayısı, en tehlikeli izin ID, CLS, AZ×100, EL×100, PX×10, TAU×100 (MCU'da 350 ms "bayat" watchdog) |
+
+Router ya da sketch yoksa algı durmaz; bağlantı 0,5 s aralıklarla yeniden denenir. Kartta, sketch
+çalışırken bağlantıyı denemek için:
+
+```bash
+python board/bridge_out.py --check            # sketch gozcu_trk'yi kaydetmiş mi? sonra 3 s heartbeat
+python board/bridge_out.py --fake-threat 12   # kamerasız: yaklaşan bir dron, τ 10 -> 0 s, sonra iz yok
+python board/perception.py --source http://<laptop-ip>:8090/cam.mjpg \
+       --model models/v1/gozcu_v1_cls96_fp32_b8.tflite --out bridge --out canli.jsonl
+```
+
+`--check` beklenen çıktı: `gozcu_trk: the sketch answered` ve `heartbeats: ~60 sent, 0 failed`.

@@ -11,7 +11,8 @@ Görüntü kaynağı tek parametre (--source):
   -                              her kare bir JSON satırı, standart çıktıya
   udp://<ip>:<port>              aynı JSON, UDP ile
   dosya.jsonl                    aynı JSON, dosyaya
-  MCU'ya Bridge çıkışı, arkadaşın MCU tarafındaki biçim netleşince eklenecek.
+  bridge                         MCU'ya, UNO Q'nun Bridge'i üzerinden (board/bridge_out.py): her
+                                 karede en tehlikeli iz (gozcu_trk) ve 20 Hz heartbeat (gozcu_hb)
 
 Mesaj (sözleşme alan adlarıyla): {"type": "gozcu", "frame", "t", "G_FPS", "G_LAT_MS", "G_TEMP",
   "G_NTRK", "tracks": [{"Tk_ID", "Tk_CLS", "Tk_CONF", "Tk_AZ", "Tk_EL", "Tk_RATE", "Tk_PX", "Tk_TAU"}, ...],
@@ -38,6 +39,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(1, os.path.dirname(os.path.abspath(__file__)))   # board/bridge_out.py
 from gozcu.classify import LiteRTClassifier  # noqa: E402
 from gozcu.pipeline import Perception  # noqa: E402
 
@@ -137,20 +139,23 @@ def try_open(src: str, width: int, height: int, timeout_ms: int):
 
 
 def make_outputs(specs):
+    """Her çıkış (line, msg) alır: line JSON metni, msg aynı mesajın sözlüğü."""
     outs = []
     for s in specs:
         if s == "-":
-            outs.append(lambda line: (sys.stdout.write(line + "\n"), sys.stdout.flush()))
+            outs.append(lambda line, msg: (sys.stdout.write(line + "\n"), sys.stdout.flush()))
         elif s.startswith("udp://"):
             host, port = s[6:].rsplit(":", 1)
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             addr = (host, int(port))
-            outs.append(lambda line, sock=sock, addr=addr: sock.sendto(line.encode(), addr))
+            outs.append(lambda line, msg, sock=sock, addr=addr: sock.sendto(line.encode(), addr))
         elif s == "bridge":
-            raise SystemExit("Bridge çıkışı henüz yok: MCU tarafındaki biçim bekleniyor")
+            from bridge_out import BridgeOut   # board/ içinde; msgpack gerekir
+            bridge = BridgeOut()
+            outs.append(lambda line, msg, bridge=bridge: bridge(msg))
         else:
             f = open(s, "w", encoding="utf-8")
-            outs.append(lambda line, f=f: (f.write(line + "\n"), f.flush()))
+            outs.append(lambda line, msg, f=f: (f.write(line + "\n"), f.flush()))
     return outs
 
 
@@ -175,7 +180,7 @@ def main():
     ap.add_argument("--realtime", action="store_true", help="video dosyasını kamera hızında oynat, yetişemeyen kareleri at")
     ap.add_argument("--stride", type=int, default=1, help="dosyada (realtime değilken) kaç karede bir işlensin")
     ap.add_argument("--duration", type=float, default=0, help="saniye; 0 = kaynak bitene kadar")
-    ap.add_argument("--out", action="append", default=[], help="-, udp://ip:port ya da dosya.jsonl")
+    ap.add_argument("--out", action="append", default=[], help="-, udp://ip:port, dosya.jsonl ya da bridge")
     a = ap.parse_args()
 
     live = is_live(a.source)
@@ -239,7 +244,7 @@ def main():
                    "G_NTRK": r["G_NTRK"], "tracks": r["tracks"], "n_cand": r["n_cand"]}
             line = json.dumps(msg, separators=(",", ":"))
             for o in outs:
-                o(line)
+                o(line, msg)
             lat.append(lat_ms)
             for k, v in r["ms"].items():
                 stage.setdefault(k, []).append(v)
