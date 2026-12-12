@@ -8,6 +8,8 @@ sketch takes them as int32_t; no float conversion to worry about):
   gozcu_trk  [frame, n, id, cls, az*100, el*100, px*10, tau*100]   every processed frame:
              the most threatening track (n = 0: none, the rest 0 and tau -100). Its arrival
              is "perception is fresh" (the MCU's second watchdog: 350 ms).
+  gozcu_lat  [frame, level]   with --latency-roi only, just before gozcu_trk: the mean
+             brightness (0-255) of the LED's patch, for gozcu-gcs mcu/latency_test.
 
 Notifications (msgpack-rpc type 2) do not wait for an answer, so a slow or missing MCU never
 holds up perception. The router forwards them to the sketch that registered the method with
@@ -141,7 +143,10 @@ class BridgeOut:
             self._stop.wait(max(0.0, t_next - time.monotonic()))
 
     def __call__(self, msg: dict) -> None:
-        self.link.notify("gozcu_trk", *track_params(int(msg["frame"]), msg["tracks"]))
+        frame = int(msg["frame"]) & INT32
+        if "L_LEVEL" in msg:
+            self.link.notify("gozcu_lat", frame, int(msg["L_LEVEL"]))
+        self.link.notify("gozcu_trk", *track_params(frame, msg["tracks"]))
 
     def close(self) -> None:
         self._stop.set()

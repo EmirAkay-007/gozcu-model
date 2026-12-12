@@ -28,6 +28,11 @@ Canlı kaynak (kamera, http yayını) koparsa ya da --timeout-ms boyunca kare ge
 kaynağı yeniden açmayı dener, bağlantı gelince izleri sıfırlayıp devam eder. Bu sürede JSON çıkmaz;
 MCU "algı verisi bayat" watchdog'u ile güvenli moda geçer. Video dosyası bitince program biter.
 
+Gecikme ölçümü (gozcu-gcs mcu/latency_test): --latency-roi X,Y,W,H ile her karede o bölgenin
+ortalama parlaklığı JSON'a (L_LEVEL) ve --out bridge ile MCU'ya (gozcu_lat) gider; algı hattı aynen
+çalışır, yani ölçülen gecikme gerçek iş yükü altındaki gecikmedir. Bölgeyi bulmak için
+--snapshot kare.jpg: ilk kareyi 100 px'lik ızgarayla kaydeder ve çıkar.
+
 Kullanım (kartta, .venv-board içinde):
   python board/perception.py --source klip.mp4 --model models/v1/gozcu_v1_cls96_fp32_b8.tflite --out sonuc.jsonl
 Bitince (ya da Ctrl+C ile durdurulunca) standart hata çıkışına özet yazar: kare/s, gecikme ve aşama
@@ -159,6 +164,23 @@ def make_outputs(specs):
     return outs
 
 
+def save_snapshot(cap, path: str) -> None:
+    """İlk kareyi 100 px'lik ızgara ve koordinatlarla kaydeder: --latency-roi için LED'in yeri."""
+    ok, fr = cap.read()
+    if not ok:
+        raise SystemExit("kare okunamadı")
+    H, W = fr.shape[:2]
+    for x in range(0, W, 100):
+        cv2.line(fr, (x, 0), (x, H - 1), (0, 255, 255), 1)
+        cv2.putText(fr, str(x), (x + 2, 14), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 255, 255), 1)
+    for y in range(0, H, 100):
+        cv2.line(fr, (0, y), (W - 1, y), (0, 255, 255), 1)
+        cv2.putText(fr, str(y), (2, y + 14), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 255, 255), 1)
+    cv2.imwrite(path, fr)
+    print(f"{path}: {W}x{H}; LED'in bölgesini X,Y,W,H olarak --latency-roi'ye ver (ör. 610,330,20,20)",
+          file=sys.stderr)
+
+
 def pct(v, q):
     return float(np.percentile(v, q)) if len(v) else float("nan")
 
@@ -181,6 +203,8 @@ def main():
     ap.add_argument("--stride", type=int, default=1, help="dosyada (realtime değilken) kaç karede bir işlensin")
     ap.add_argument("--duration", type=float, default=0, help="saniye; 0 = kaynak bitene kadar")
     ap.add_argument("--out", action="append", default=[], help="-, udp://ip:port, dosya.jsonl ya da bridge")
+    ap.add_argument("--latency-roi", help="X,Y,W,H: gecikme testi için LED'in bölgesi (piksel)")
+    ap.add_argument("--snapshot", metavar="JPG", help="ilk kareyi ızgarayla kaydet ve çık (ROI'yi bulmak için)")
     a = ap.parse_args()
 
     live = is_live(a.source)
@@ -188,6 +212,14 @@ def main():
     if cap is None:
         raise SystemExit(f"kaynak açılamadı: {a.source}")
     W = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)); H = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    if a.snapshot:
+        return save_snapshot(cap, a.snapshot)
+    roi = None
+    if a.latency_roi:
+        x, y, w, h = (int(v) for v in a.latency_roi.split(","))
+        if not (0 <= x < x + w <= W and 0 <= y < y + h <= H):
+            raise SystemExit(f"--latency-roi {a.latency_roi} kare dışında ({W}x{H})")
+        roi = (slice(y, y + h), slice(x, x + w))
     fps_src = cap.get(cv2.CAP_PROP_FPS) or 30.0
     clf = LiteRTClassifier(a.model, a.threads)
     per = Perception(clf, W, H, a.hfov, use_sky=not a.no_sky, max_cands=a.max_cands, cand_scale=a.cand_scale)
@@ -238,10 +270,14 @@ def main():
             if now - t_temp > 1.0:
                 temp, t_temp = cpu_temp_c(), now
             lat_ms = (now - t_cap) * 1000
+            if roi is not None:
+                lat_level = int(gray[roi].mean() + 0.5)
             msg = {"type": "gozcu", "frame": frame_no, "t": round(t_frame, 3),
                    "G_FPS": round(fps_ema or 0.0, 2), "G_LAT_MS": round(lat_ms, 1),
                    "G_TEMP": round(temp, 1) if temp is not None else None,
                    "G_NTRK": r["G_NTRK"], "tracks": r["tracks"], "n_cand": r["n_cand"]}
+            if roi is not None:
+                msg["L_LEVEL"] = lat_level
             line = json.dumps(msg, separators=(",", ":"))
             for o in outs:
                 o(line, msg)

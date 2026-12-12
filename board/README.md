@@ -92,3 +92,17 @@ python board/perception.py --source http://<laptop-ip>:8090/cam.mjpg \
 ```
 
 `--check` beklenen çıktı: `gozcu_trk: the sketch answered` ve `heartbeats: ~60 sent, 0 failed`.
+
+### Gecikme ölçümü: `--latency-roi`
+
+gozcu-gcs'teki `mcu/latency_test` sketch'iyle birlikte: MCU, D8'deki LED'i rastgele aralıklarla
+yakıp söndürür; algı her karede LED'in bölgesinin parlaklığını (`gozcu_lat`) gönderir; MCU kendi
+saatiyle "LED değişti → MPU gördü" süresini ölçer (kamera, Wi-Fi, çözme, algı, Bridge; hepsi).
+
+```bash
+python board/perception.py --source http://<laptop-ip>:8090/cam.mjpg --model models/v1/gozcu_v1_cls96_fp32_b8.tflite --snapshot kare.jpg
+# kare.jpg'de 100 px'lik ızgaradan LED'in yerini oku, sonra:
+python board/perception.py --source http://<laptop-ip>:8090/cam.mjpg --model models/v1/gozcu_v1_cls96_fp32_b8.tflite --out bridge --latency-roi X,Y,W,H --out gecikme.jsonl
+```
+
+100 değişimden sonra (~2 dk) App Lab'in monitöründe `LATENCY ... p50 ... p95 ... worst ...` satırı çıkar.
