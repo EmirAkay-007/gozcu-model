@@ -36,12 +36,23 @@ Görüntü kaynağı `--source` ile seçilir: video dosyası (`--realtime` ile k
 sıkıştırmadan (MJPEG olduğu gibi) yayınlamak için:
 
 ```bash
-ffmpeg -f v4l2 -input_format mjpeg -video_size 1280x720 -framerate 30 -i /dev/video0 \
-       -c:v copy -f mpjpeg -listen 1 http://0.0.0.0:8090/cam.mjpg
+while true; do
+  ffmpeg -f v4l2 -input_format mjpeg -video_size 1280x720 -framerate 30 -i /dev/video0 \
+         -c:v copy -f mpjpeg -listen 1 http://0.0.0.0:8090/cam.mjpg
+  sleep 0.5
+done
 ```
 
-ve kartta `--source http://<laptop-ip>:8090/cam.mjpg`. Canlı kaynakta uygulama yalnız en yeni kareyi
-işler; yetişemediği kareleri atar, gecikme kuyrukta birikmez.
+ve kartta `--source http://<laptop-ip>:8090/cam.mjpg`. Döngü gerekli: `-listen 1` tek istemciye hizmet
+eder ve bağlantı kopunca ffmpeg kapanır. Canlı kaynakta uygulama yalnız en yeni kareyi işler;
+yetişemediği kareleri atar, gecikme kuyrukta birikmez.
+
+Varsayılan ayar kart hız raporundaki (12 Aralık) seçilen ayardır: en çok 8 aday (`--max-cands`),
+aday üretimi yarım çözünürlükte (`--cand-scale 2`), 3 iş parçacığı (`--threads`). Eski davranış için
+`--max-cands 64 --cand-scale 1 --threads 4`. Canlı kaynak koparsa ya da `--timeout-ms` (1000) boyunca
+kare gelmezse uygulama kapanmaz, 0,5 s aralıklarla yeniden bağlanır ve izleri sıfırlayıp devam eder;
+bu sürede JSON çıkmaz (MCU'nun "algı verisi bayat" watchdog'u devreye girer). Ctrl+C ile
+durdurulunca da özet yazılır.
 
 Çıkış `--out` ile: `-` (standart çıktı), `udp://ip:port` ya da `dosya.jsonl`. Her kare bir JSON satırı;
 alan adları mesaj sözleşmesindeki gibidir (`G_FPS`, `G_LAT_MS`, `G_TEMP`, `G_NTRK`, izler için `Tk_*`).
