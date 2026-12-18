@@ -304,4 +304,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    code = main()
+    # Kare okuyucu daemon bir iş parçacığı ve bu anda OpenCV'nin read()'inin içinde olabilir. Kartta
+    # (Python 3.13) yorumlayıcı kapanırken böyle bir iş parçacığı pthread_exit ile bitiriliyor; bu,
+    # OpenCV'nin catch(...)'inden geçerken süreci ÖZET'ten sonra çökertiyordu ("FATAL: exception not
+    # rethrown", Aborted). Çıktılar her satırda flush ediliyor, ÖZET yazıldı: kapanışı atlayıp çık.
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code or 0)

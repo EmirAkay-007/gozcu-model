@@ -170,7 +170,9 @@ def _check(link: RouterLink) -> int:
 # Where the fake drone comes from, as (Tk_AZ, Tk_EL) in degrees, and what the MCU should choose:
 FAKE_FROM = {
     "right": (10.0, 2.0),  # turn left
+    "left": (-10.0, 2.0),  # turn right
     "above": (0.0, 10.0),  # descend: refused below 70 m above home (30 m minimum after -40 m)
+    "below": (0.0, -10.0),  # climb: refused under 12 m/s airspeed
 }
 
 
@@ -210,7 +212,8 @@ def main() -> int:
     g.add_argument("--check", action="store_true", help="is the sketch there? then 3 s of heartbeats")
     g.add_argument("--fake-threat", type=float, metavar="S", help="send a closing drone for S seconds")
     ap.add_argument("--from", dest="side", choices=sorted(FAKE_FROM), default="right",
-                    help="where the fake drone comes from: right (turn left) or above (descend)")
+                    help="where the fake drone comes from: right (turn left), left (turn right), "
+                    "above (descend) or below (climb)")
     a = ap.parse_args()
     link = RouterLink(a.socket)
     return _check(link) if a.check else _fake_threat(link, a.fake_threat, a.side)
